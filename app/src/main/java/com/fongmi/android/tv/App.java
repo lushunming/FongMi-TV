@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,6 +17,7 @@ import androidx.core.os.HandlerCompat;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.hook.Hook;
 import com.github.catvod.Init;
+import com.github.catvod.spider.LuProxyNative;
 import com.google.gson.Gson;
 
 import java.util.concurrent.Callable;
@@ -57,6 +60,34 @@ public class App extends Application implements Application.ActivityLifecycleCal
         super.onCreate();
         Notify.createChannel();
         registerActivityLifecycleCallbacks(this);
+        startLuProxy();
+    }
+
+    private void startLuProxy() {
+        if (!isMainProcess() || !LuProxyNative.isLoaded()) return;
+        execute(() -> {
+            try {
+                new LuProxyNative().StartServer();
+            } catch (Throwable e) {
+                Log.e("App", "start LuProxy failed", e);
+            }
+        });
+    }
+
+    private boolean isMainProcess() {
+        String process = currentProcessName();
+        return process == null || process.equals(getBaseContext().getPackageName());
+    }
+
+    private String currentProcessName() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) return getProcessName();
+            Class<?> clz = Class.forName("android.app.ActivityThread");
+            Object thread = clz.getMethod("currentActivityThread").invoke(null);
+            return (String) clz.getMethod("getProcessName").invoke(thread);
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     @Override

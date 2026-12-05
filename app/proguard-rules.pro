@@ -77,6 +77,9 @@
 # TVBus
 -keep class com.tvbus.engine.** { *; }
 
+# LuProxy
+-keep class com.github.catvod.spider.LuProxyNative { *; }
+
 # XunLei
 -keep class com.xunlei.downloadlib.** { *; }
 

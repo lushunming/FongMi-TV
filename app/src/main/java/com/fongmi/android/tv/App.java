@@ -65,14 +65,16 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     private void startLuProxy() {
         if (!isMainProcess() || !LuProxyNative.isLoaded()) return;
-        execute(() -> {
+        Thread thread = new Thread(() -> {
             try {
                 new LuProxyNative().StartServer();
-                Notify.show("LuProxy已启动");
+                post(() -> Notify.show("LuProxy已启动"));
             } catch (Throwable e) {
                 Log.e("App", "start LuProxy failed", e);
             }
-        });
+        }, "LuProxy");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private boolean isMainProcess() {

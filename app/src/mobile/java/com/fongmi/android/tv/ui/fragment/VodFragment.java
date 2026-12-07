@@ -276,11 +276,14 @@ public class VodFragment extends BaseFragment implements ConfigCallback, SiteCal
 
             @Override
             public void success() {
+                hideProgress();
                 showContent();
             }
 
             @Override
             public void error(String msg) {
+                hideProgress();
+                showContent();
                 Notify.dismiss();
                 Notify.show(msg);
             }

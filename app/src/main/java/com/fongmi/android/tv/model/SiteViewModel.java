@@ -264,20 +264,34 @@ public class SiteViewModel extends ViewModel {
         int currentId = taskId.incrementAndGet();
         if (future != null && !future.isDone()) future.cancel(true);
         if (executor.isShutdown()) return;
-        future = App.submit(callable);
-        executor.execute(() -> {
-            try {
-                Result taskResult = future.get(Constant.TIMEOUT_VOD, TimeUnit.MILLISECONDS);
-                if (taskId.get() != currentId) return;
-                result.postValue(taskResult);
-            } catch (CancellationException ignored) {
-            } catch (Throwable e) {
-                if (taskId.get() != currentId) return;
-                if (e.getCause() instanceof ExtractException) result.postValue(Result.error(e.getCause().getMessage()));
-                else result.postValue(Result.empty());
-                e.printStackTrace();
-            }
-        });
+        Future<Result> task;
+        try {
+            task = App.submit(callable);
+        } catch (Throwable e) {
+            result.postValue(Result.empty());
+            return;
+        }
+        future = task;
+        try {
+            executor.execute(() -> {
+                try {
+                    Result taskResult = task.get(Constant.TIMEOUT_VOD, TimeUnit.MILLISECONDS);
+                    if (taskId.get() != currentId) return;
+                    result.postValue(taskResult);
+                } catch (CancellationException ignored) {
+                    if (taskId.get() == currentId) result.postValue(Result.empty());
+                } catch (Throwable e) {
+                    task.cancel(true);
+                    if (taskId.get() != currentId) return;
+                    if (e.getCause() instanceof ExtractException) result.postValue(Result.error(e.getCause().getMessage()));
+                    else result.postValue(Result.empty());
+                    e.printStackTrace();
+                }
+            });
+        } catch (Throwable e) {
+            task.cancel(true);
+            result.postValue(Result.empty());
+        }
     }
 
     public void stopSearch() {

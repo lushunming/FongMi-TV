@@ -312,6 +312,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     public void onConfigEvent(ConfigEvent event) {
         switch (event.type()) {
             case VOD:
+                boolean loading = mBinding.progressLayout.isProgress();
+                mBinding.progressLayout.showContent();
+                if (loading) setFocus();
                 RefreshEvent.history();
                 RefreshEvent.home();
                 setLogo();

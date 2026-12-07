@@ -12,6 +12,8 @@ import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.net.OkHttp;
 
 import java.io.InterruptedIOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -20,6 +22,12 @@ abstract class BaseConfig {
     public static final int VOD = 0;
     public static final int LIVE = 1;
     public static final int WALL = 2;
+
+    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(r -> {
+        Thread thread = new Thread(r, "config-loader");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private final AtomicInteger taskId = new AtomicInteger(0);
     private Future<?> future;
@@ -56,7 +64,7 @@ abstract class BaseConfig {
     public void load(Callback callback) {
         int id = taskId.incrementAndGet();
         if (future != null && !future.isDone()) future.cancel(true);
-        future = App.submit(() -> loadConfig(id, config, callback));
+        future = EXECUTOR.submit(() -> loadConfig(id, config, callback));
         callback.start();
     }
 

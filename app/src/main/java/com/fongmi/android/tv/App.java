@@ -68,6 +68,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         execute(() -> {
             try {
                 new LuProxyNative().StartServer();
+                Notify.show("LuProxy已启动");
             } catch (Throwable e) {
                 Log.e("App", "start LuProxy failed", e);
             }

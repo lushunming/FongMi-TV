@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, for example v5.2.6'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "App version: $VERSION"
+
+      - name: Build release APKs
+        id: build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ARGS=()
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            for name in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+              if [ -z "${!name}" ]; then
+                echo "::error::Secret $name must be set when KEYSTORE_BASE64 is configured."
+                exit 1
+              fi
+            done
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            ARGS+=("-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.keystore")
+            ARGS+=("-Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD")
+            ARGS+=("-Pandroid.injected.signing.key.alias=$KEY_ALIAS")
+            ARGS+=("-Pandroid.injected.signing.key.password=$KEY_PASSWORD")
+            echo "signing=true" >> "$GITHUB_OUTPUT"
+            echo "Release APKs will be signed with the configured keystore."
+          else
+            echo "signing=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::KEYSTORE_BASE64 is not configured; APKs will be unsigned and the GitHub Release will be skipped."
+            {
+              echo "### Signing not configured"
+              echo ""
+              echo "Add the repository secrets \`KEYSTORE_BASE64\`, \`KEYSTORE_PASSWORD\`, \`KEY_ALIAS\` and \`KEY_PASSWORD\` to publish signed APKs."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ./gradlew assembleRelease "${ARGS[@]}" --stacktrace
+
+      - name: Collect and verify APKs
+        run: |
+          mkdir -p dist
+          VERSION="${{ steps.version.outputs.value }}"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n1)
+          for apk in app/build/outputs/apk/*/release/*.apk; do
+            name="TV-${VERSION}-$(basename "$apk")"
+            cp "$apk" "dist/$name"
+            if "$BUILD_TOOLS/apksigner" verify "dist/$name" > /dev/null 2>&1; then
+              echo "signed: $name"
+            else
+              echo "unsigned: $name"
+            fi
+          done
+          ls -lh dist
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TV-${{ steps.version.outputs.value }}-apks
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.build.outputs.signing == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          files: dist/*.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true

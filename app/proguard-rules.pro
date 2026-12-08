@@ -85,3 +85,8 @@
 
 # Zxing
 -keep class com.google.zxing.** { *; }
+
+# libmpv
+-keep class dev.jdtech.mpv.** { *; }
+-keep class com.fongmi.android.tv.player.mpv.** { *; }
+-dontwarn dev.jdtech.mpv.**

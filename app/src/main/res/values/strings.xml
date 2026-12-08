@@ -95,6 +95,7 @@
 
     <!-- Player -->
     <string name="player">Player</string>
+    <string name="player_engine">Engine</string>
     <string name="player_render">Render</string>
     <string name="player_scale">Scale</string>
     <string name="player_libass">libass</string>
@@ -198,5 +199,12 @@
         <item>Select video track</item>
         <item>Select subtitle track</item>
     </string-array>
+
+    <string-array name="select_player">
+        <item>ExoPlayer</item>
+        <item>MPV</item>
+    </string-array>
+
+    <string name="player_mpv_unsupported">MPV player requires Android 8.0 or later, ExoPlayer is used instead</string>
 
 </resources>

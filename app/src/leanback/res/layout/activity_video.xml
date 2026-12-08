@@ -20,12 +20,10 @@
         android:nextFocusUp="@id/video"
         android:nextFocusDown="@id/flag">
 
-        <androidx.media3.ui.PlayerView
+        <FrameLayout
             android:id="@+id/exo"
-            style="@style/Player.Vod"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:surface_type="surface_view" />
+            android:layout_height="match_parent" />
 
         <master.flame.danmaku.ui.widget.DanmakuView
             android:id="@+id/danmaku"

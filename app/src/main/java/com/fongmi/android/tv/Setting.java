@@ -274,6 +274,14 @@ public class Setting {
         Prefers.put("subtitle_position", value);
     }
 
+    public static int getPlayer() {
+        return Prefers.getInt("player", 0);
+    }
+
+    public static void putPlayer(int player) {
+        Prefers.put("player", player);
+    }
+
     public static boolean isBackgroundOff() {
         return getBackground() == 0;
     }

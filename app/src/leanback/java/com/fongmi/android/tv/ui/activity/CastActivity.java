@@ -33,7 +33,6 @@ import com.fongmi.android.tv.event.ErrorEvent;
 import com.fongmi.android.tv.event.PlayerEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.player.Players;
-import com.fongmi.android.tv.player.exo.ExoUtil;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.CustomKeyDownVod;
@@ -149,7 +148,6 @@ public class CastActivity extends BaseActivity implements CustomKeyDownVod.Liste
         mPlayers.init(mBinding.exo);
         PlaybackService.start(mPlayers);
         setScale(scale = Setting.getScale());
-        ExoUtil.setSubtitleView(mBinding.exo);
         mPlayers.setTag(tag = UUID.randomUUID().toString());
         findViewById(R.id.timeBar).setNextFocusUpId(R.id.reset);
         mBinding.control.speed.setText(mPlayers.getSpeedText());
@@ -162,7 +160,7 @@ public class CastActivity extends BaseActivity implements CustomKeyDownVod.Liste
     }
 
     private void setScale(int scale) {
-        mBinding.exo.setResizeMode(scale);
+        mPlayers.setResizeMode(scale);
         mBinding.control.scale.setText(ResUtil.getStringArray(R.array.select_scale)[scale]);
     }
 
@@ -386,7 +384,7 @@ public class CastActivity extends BaseActivity implements CustomKeyDownVod.Liste
 
     @Override
     public void onSubtitleClick() {
-        SubtitleDialog.create().view(mBinding.exo.getSubtitleView()).full(true).show(this);
+        SubtitleDialog.create().view(mPlayers.getSubtitleView()).full(true).show(this);
         App.post(this::hideControl, 100);
     }
 

@@ -13,11 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.C;
-import androidx.media3.common.Format;
 import androidx.media3.common.MimeTypes;
-import androidx.media3.common.Tracks;
-import androidx.media3.ui.DefaultTrackNameProvider;
-import androidx.media3.ui.TrackNameProvider;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
@@ -38,7 +34,6 @@ import java.util.List;
 
 public final class TrackDialog extends BaseDialog implements TrackAdapter.OnClickListener {
 
-    private final TrackNameProvider provider;
     private final TrackAdapter adapter;
     private DialogTrackBinding binding;
     private Listener listener;
@@ -51,7 +46,6 @@ public final class TrackDialog extends BaseDialog implements TrackAdapter.OnClic
 
     public TrackDialog() {
         this.adapter = new TrackAdapter(this);
-        this.provider = new DefaultTrackNameProvider(App.get().getResources());
     }
 
     public TrackDialog player(Players player) {
@@ -105,24 +99,7 @@ public final class TrackDialog extends BaseDialog implements TrackAdapter.OnClic
     }
 
     private List<Track> getTrack() {
-        List<Track> items = new ArrayList<>();
-        addTrack(items);
-        return items;
-    }
-
-    private void addTrack(List<Track> items) {
-        List<Tracks.Group> groups = player.get().getCurrentTracks().getGroups();
-        for (int i = 0; i < groups.size(); i++) {
-            Tracks.Group trackGroup = groups.get(i);
-            if (trackGroup.getType() != type) continue;
-            for (int j = 0; j < trackGroup.length; j++) {
-                Format format = trackGroup.getTrackFormat(j);
-                String name = provider.getTrackName(format);
-                Track item = new Track(type, name, format.id + format.sampleMimeType);
-                item.setSelected(trackGroup.isTrackSelected(j));
-                items.add(item);
-            }
-        }
+        return player.getTracks(type);
     }
 
     @Override

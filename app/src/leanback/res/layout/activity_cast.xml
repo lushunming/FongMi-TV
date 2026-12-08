@@ -7,12 +7,10 @@
     android:background="@color/black"
     android:keepScreenOn="true">
 
-    <androidx.media3.ui.PlayerView
+    <FrameLayout
         android:id="@+id/exo"
-        style="@style/Player.Vod"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:surface_type="surface_view" />
+        android:layout_height="match_parent" />
 
     <include
         android:id="@+id/widget"

@@ -16,6 +16,10 @@ dependencyResolutionManagement {
             url "http://4thline.org/m2"
             allowInsecureProtocol = true
         }
+        maven {
+            url "https://ahxn00.github.io/OwnTV_Core/maven"
+            content { includeGroup("tv.own.owntv") }
+        }
     }
 }
 include ':app'

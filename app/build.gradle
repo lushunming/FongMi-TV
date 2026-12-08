@@ -89,6 +89,9 @@ android {
 
 dependencies {
     implementation fileTree(dir: "libs", include: ["*.aar"])
+    // libmpv (OwnTV_libmpv) from https://ahxn00.github.io/OwnTV_Core/maven
+    // Replace the version placeholder with the actual version published in the repo.
+    implementation 'tv.own.owntv:libmpv:2026.12.0'
     implementation project(':catvod')
     implementation project(':chaquo')
     implementation project(':quickjs')

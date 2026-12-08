@@ -26,6 +26,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
     private ActivitySettingPlayerBinding mBinding;
     private DecimalFormat format;
     private String[] caption;
+    private String[] player;
     private String[] render;
     private String[] scale;
 
@@ -58,6 +59,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
         mBinding.videoDecodeText.setText(getSwitch(Setting.isVideoPrefer()));
         mBinding.danmakuLoadText.setText(getSwitch(Setting.isDanmakuLoad()));
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[Setting.getScale()]);
+        mBinding.playerText.setText((player = ResUtil.getStringArray(R.array.select_player))[Setting.getPlayer()]);
         mBinding.renderText.setText((render = ResUtil.getStringArray(R.array.select_render))[Setting.getRender()]);
         mBinding.captionText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[Setting.isCaption() ? 1 : 0]);
     }
@@ -66,6 +68,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
     protected void initEvent() {
         mBinding.ua.setOnClickListener(this::onUa);
         mBinding.aac.setOnClickListener(this::setAAC);
+        mBinding.player.setOnClickListener(this::setPlayer);
         mBinding.scale.setOnClickListener(this::setScale);
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.buffer.setOnClickListener(this::onBuffer);
@@ -98,6 +101,12 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
     private void setAAC(View view) {
         Setting.putPreferAAC(!Setting.isPreferAAC());
         mBinding.aacText.setText(getSwitch(Setting.isPreferAAC()));
+    }
+
+    private void setPlayer(View view) {
+        int index = (Setting.getPlayer() + 1) % player.length;
+        mBinding.playerText.setText(player[index]);
+        Setting.putPlayer(index);
     }
 
     private void setScale(View view) {

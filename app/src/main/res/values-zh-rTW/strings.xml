@@ -93,6 +93,8 @@
     <string name="backup_fail">備份失敗</string>
 
     <!-- Player -->
+    <string name="player_core">播放核心</string>
+
     <string name="player">播放核心</string>
     <string name="player_render">渲染方式</string>
     <string name="player_scale">縮放比例</string>
@@ -156,6 +158,11 @@
     <string name="none">無</string>
     <string name="times">倍</string>
     <string name="lines">行</string>
+
+    <string-array name="select_player">
+        <item>EXO</item>
+        <item>MPV</item>
+    </string-array>
 
     <string-array name="select_decode">
         <item>軟解</item>

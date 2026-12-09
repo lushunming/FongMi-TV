@@ -195,7 +195,7 @@ public class LiveActivity extends BaseActivity implements GroupPresenter.OnClick
     }
 
     private void setVideoView() {
-        mPlayers.init(mBinding.exo);
+        mPlayers.init(mBinding.exo, mBinding.mpv);
         PlaybackService.start(mPlayers);
         setScale(Setting.getLiveScale());
         ExoUtil.setSubtitleView(mBinding.exo);

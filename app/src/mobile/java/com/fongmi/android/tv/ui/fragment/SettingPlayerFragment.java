@@ -33,6 +33,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaCallback, B
     private String[] caption;
     private String[] render;
     private String[] scale;
+    private String[] player;
 
     public static SettingPlayerFragment newInstance() {
         return new SettingPlayerFragment();
@@ -60,6 +61,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaCallback, B
         mBinding.videoDecodeText.setText(getSwitch(Setting.isVideoPrefer()));
         mBinding.danmakuLoadText.setText(getSwitch(Setting.isDanmakuLoad()));
         mBinding.caption.setVisibility(Setting.hasCaption() ? View.VISIBLE : View.GONE);
+        mBinding.playerText.setText((player = ResUtil.getStringArray(R.array.select_player))[Setting.getPlayer()]);
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[Setting.getScale()]);
         mBinding.renderText.setText((render = ResUtil.getStringArray(R.array.select_render))[Setting.getRender()]);
         mBinding.captionText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[Setting.isCaption() ? 1 : 0]);
@@ -70,6 +72,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaCallback, B
     protected void initEvent() {
         mBinding.ua.setOnClickListener(this::onUa);
         mBinding.aac.setOnClickListener(this::setAAC);
+        mBinding.player.setOnClickListener(this::onPlayer);
         mBinding.scale.setOnClickListener(this::onScale);
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.buffer.setOnClickListener(this::onBuffer);
@@ -92,6 +95,14 @@ public class SettingPlayerFragment extends BaseFragment implements UaCallback, B
     public void setUa(String ua) {
         mBinding.uaText.setText(ua);
         Setting.putUa(ua);
+    }
+
+    private void onPlayer(View view) {
+        new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.player_core).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(player, Setting.getPlayer(), (dialog, which) -> {
+            mBinding.playerText.setText(player[which]);
+            Setting.putPlayer(which);
+            dialog.dismiss();
+        }).show();
     }
 
     private void setAAC(View view) {

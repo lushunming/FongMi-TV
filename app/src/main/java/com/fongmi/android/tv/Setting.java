@@ -10,6 +10,11 @@ import com.github.catvod.utils.Prefers;
 
 public class Setting {
 
+    // Player core constants
+    public static final int PLAYER_EXO = 0;
+    public static final int PLAYER_MPV = 1;
+
+
     public static String getDoh() {
         return Prefers.getString("doh");
     }
@@ -288,6 +293,22 @@ public class Setting {
 
     public static boolean hasCaption() {
         return new Intent(Settings.ACTION_CAPTIONING_SETTINGS).resolveActivity(App.get().getPackageManager()) != null;
+    }
+
+    public static int getPlayer() {
+        return Prefers.getInt("player", PLAYER_EXO);
+    }
+
+    public static void putPlayer(int player) {
+        Prefers.put("player", player);
+    }
+
+    public static boolean isExo() {
+        return getPlayer() == PLAYER_EXO;
+    }
+
+    public static boolean isMpv() {
+        return getPlayer() == PLAYER_MPV;
     }
 
     public static boolean hasFileManager() {

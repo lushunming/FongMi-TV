@@ -8,6 +8,7 @@ public record PlayerEvent(String tag, int state) {
     public static final int PLAYING = 10;
     public static final int TRACK = 11;
     public static final int SIZE = 12;
+    public static final int ENDED = 13;
 
     public static void prepare(String tag) {
         EventBus.getDefault().post(new PlayerEvent(tag, PREPARE));
@@ -23,6 +24,10 @@ public record PlayerEvent(String tag, int state) {
 
     public static void size(String tag) {
         EventBus.getDefault().post(new PlayerEvent(tag, SIZE));
+    }
+
+    public static void ended(String tag) {
+        EventBus.getDefault().post(new PlayerEvent(tag, ENDED));
     }
 
     public static void state(String tag, int state) {

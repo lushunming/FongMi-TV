@@ -94,6 +94,8 @@
     <string name="backup_fail">Backup failed</string>
 
     <!-- Player -->
+    <string name="player_core">Player core</string>
+
     <string name="player">Player</string>
     <string name="player_render">Render</string>
     <string name="player_scale">Scale</string>
@@ -157,6 +159,11 @@
     <string name="none">None</string>
     <string name="times">times</string>
     <string name="lines">lines</string>
+
+    <string-array name="select_player">
+        <item>EXO</item>
+        <item>MPV</item>
+    </string-array>
 
     <string-array name="select_decode">
         <item>Soft</item>

@@ -28,10 +28,12 @@ android {
     flavorDimensions = ["mode", "abi"]
 
     productFlavors {
-        leanback {
+
+        mobile {
             dimension "mode"
         }
-        mobile {
+
+        leanback {
             dimension "mode"
         }
         arm64_v8a {
@@ -91,6 +93,7 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.aar"])
     implementation project(':catvod')
     implementation project(':chaquo')
+    implementation project(':libmpv')
     implementation project(':quickjs')
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.core:core-splashscreen:1.2.0'

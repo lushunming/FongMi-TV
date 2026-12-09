@@ -19,6 +19,8 @@ import android.support.v4.media.session.MediaControllerCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
 import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -54,6 +56,7 @@ import com.fongmi.android.tv.player.danmaku.DanPlayer;
 import com.fongmi.android.tv.player.exo.ErrorMsgProvider;
 import com.fongmi.android.tv.player.exo.ExoUtil;
 import com.fongmi.android.tv.player.exo.TrackUtil;
+import com.fongmi.android.tv.player.mpv.MpvPlayer;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.ImgUtil;
@@ -74,6 +77,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import is.xyz.mpv.MPVView;
 import master.flame.danmaku.ui.widget.DanmakuView;
 
 public class Players implements Player.Listener, ParseCallback {
@@ -93,9 +97,11 @@ public class Players implements Player.Listener, ParseCallback {
     private MediaSessionCompat session;
     private List<Danmaku> danmakus;
     private ExoPlayer exoPlayer;
+    private MpvPlayer mpvPlayer;
     private DanPlayer danPlayer;
     private ParseJob parseJob;
-    private PlayerView view;
+    private PlayerView exoView;
+    private MPVView mpvView;
     private VideoSize size;
     private List<Sub> subs;
     private String format;
@@ -138,10 +144,42 @@ public class Players implements Player.Listener, ParseCallback {
         session.release();
     }
 
-    public void init(PlayerView view) {
+    public void init(PlayerView exoView, MPVView mpvView) {
         releasePlayer();
-        setPlayer(view);
+        this.exoView = exoView;
+        this.mpvView = mpvView;
+        if (Setting.isMpv()) {
+            initMpvPlayer();
+        } else {
+            initExoPlayer();
+        }
         setMediaItem();
+    }
+
+    public void init(PlayerView view) {
+        init(view, null);
+    }
+
+    private void initExoPlayer() {
+        if (exoView != null) {
+            setPlayer(exoView);
+            exoView.setVisibility(View.VISIBLE);
+        }
+        if (mpvView != null) {
+            mpvView.setVisibility(View.GONE);
+        }
+    }
+
+    private void initMpvPlayer() {
+        if (mpvView != null) {
+            mpvPlayer = new MpvPlayer();
+            mpvPlayer.setTag(tag);
+            mpvPlayer.init(mpvView.getContext());
+            mpvView.setVisibility(View.VISIBLE);
+        }
+        if (exoView != null) {
+            exoView.setVisibility(View.GONE);
+        }
     }
 
     private void setPlayer(PlayerView view) {
@@ -152,7 +190,6 @@ public class Players implements Player.Listener, ParseCallback {
         exoPlayer.setPlayWhenReady(true);
         exoPlayer.addListener(this);
         view.setPlayer(exoPlayer);
-        this.view = view;
     }
 
     public void setDanmakuView(DanmakuView view) {
@@ -205,6 +242,7 @@ public class Players implements Player.Listener, ParseCallback {
 
     public void setTag(String tag) {
         this.tag = tag;
+        if (mpvPlayer != null) mpvPlayer.setTag(tag);
     }
 
     public void reset() {
@@ -230,22 +268,37 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public int getVideoWidth() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.getVideoWidth();
+        }
         return size == null ? 0 : size.width;
     }
 
     public int getVideoHeight() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.getVideoHeight();
+        }
         return size == null ? 0 : size.height;
     }
 
     public float getSpeed() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.getSpeed();
+        }
         return exoPlayer == null ? 1.0f : exoPlayer.getPlaybackParameters().speed;
     }
 
     public long getPosition() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.getPosition();
+        }
         return exoPlayer == null ? C.TIME_UNSET : exoPlayer.getCurrentPosition();
     }
 
     public long getDuration() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.getDuration();
+        }
         return exoPlayer == null ? -1 : exoPlayer.getDuration();
     }
 
@@ -254,6 +307,9 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public boolean haveTrack(int type) {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.haveTrack(type);
+        }
         return exoPlayer != null && TrackUtil.count(exoPlayer.getCurrentTracks(), type) > 0;
     }
 
@@ -271,14 +327,23 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public boolean isPlaying() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.isPlaying();
+        }
         return exoPlayer != null && exoPlayer.isPlaying();
     }
 
     public boolean isEnded() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.isEnded();
+        }
         return exoPlayer != null && exoPlayer.getPlaybackState() == Player.STATE_ENDED;
     }
 
     public boolean isIdle() {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return mpvPlayer.isIdle();
+        }
         return exoPlayer != null && exoPlayer.getPlaybackState() == Player.STATE_IDLE;
     }
 
@@ -287,11 +352,17 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public boolean isLive() {
-        return getDuration() < TimeUnit.MINUTES.toMillis(1) || exoPlayer.isCurrentMediaItemLive();
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return getDuration() < TimeUnit.MINUTES.toMillis(1);
+        }
+        return getDuration() < TimeUnit.MINUTES.toMillis(1) || (exoPlayer != null && exoPlayer.isCurrentMediaItemLive());
     }
 
     public boolean isVod() {
-        return getDuration() > TimeUnit.MINUTES.toMillis(1) && !exoPlayer.isCurrentMediaItemLive();
+        if (Setting.isMpv() && mpvPlayer != null) {
+            return getDuration() > TimeUnit.MINUTES.toMillis(1);
+        }
+        return getDuration() > TimeUnit.MINUTES.toMillis(1) && (exoPlayer == null || !exoPlayer.isCurrentMediaItemLive());
     }
 
     public boolean isHard() {
@@ -319,6 +390,10 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public String setSpeed(float speed) {
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.setSpeed(speed);
+            return getSpeedText();
+        }
         if (exoPlayer == null || !exoPlayer.isCommandAvailable(COMMAND_SET_SPEED_AND_PITCH)) return getSpeedText();
         exoPlayer.setPlaybackParameters(exoPlayer.getPlaybackParameters().withSpeed(speed));
         return getSpeedText();
@@ -351,7 +426,7 @@ public class Players implements Player.Listener, ParseCallback {
 
     public void toggleDecode() {
         decode = isHard() ? SOFT : HARD;
-        init(view);
+        if (exoView != null) init(exoView, mpvView);
     }
 
     public String getPositionTime(long time) {
@@ -372,7 +447,11 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public void seekTo(long time) {
-        if (exoPlayer != null) exoPlayer.seekTo(time);
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.seekTo(time);
+        } else if (exoPlayer != null) {
+            exoPlayer.seekTo(time);
+        }
         if (danPlayer != null) danPlayer.seekTo(time);
     }
 
@@ -382,21 +461,37 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     public void prepare() {
-        if (exoPlayer != null) exoPlayer.prepare();
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.prepare();
+        } else if (exoPlayer != null) {
+            exoPlayer.prepare();
+        }
     }
 
     public void play() {
-        if (exoPlayer != null) exoPlayer.play();
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.play();
+        } else if (exoPlayer != null) {
+            exoPlayer.play();
+        }
         if (danPlayer != null) danPlayer.play();
     }
 
     public void pause() {
-        if (exoPlayer != null) exoPlayer.pause();
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.pause();
+        } else if (exoPlayer != null) {
+            exoPlayer.pause();
+        }
         if (danPlayer != null) danPlayer.pause();
     }
 
     public void stop() {
-        if (exoPlayer != null) exoPlayer.stop();
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.stop();
+        } else if (exoPlayer != null) {
+            exoPlayer.stop();
+        }
         if (danPlayer != null) danPlayer.stop();
         stopParse();
     }
@@ -412,9 +507,11 @@ public class Players implements Player.Listener, ParseCallback {
 
     private void releasePlayer() {
         if (exoPlayer != null) exoPlayer.release();
+        if (mpvPlayer != null) mpvPlayer.release();
         if (danPlayer != null) danPlayer.release();
-        if (view != null) view.setPlayer(null);
+        if (exoView != null) exoView.setPlayer(null);
         exoPlayer = null;
+        mpvPlayer = null;
     }
 
     private void removeTimeoutCheck() {
@@ -479,9 +576,21 @@ public class Players implements Player.Listener, ParseCallback {
     }
 
     private void setMediaItem(Map<String, String> headers, String url, String format, Drm drm, List<Sub> subs, List<Danmaku> danmakus, long timeout) {
-        if (exoPlayer != null) exoPlayer.setMediaItem(ExoUtil.getMediaItem(this.headers = checkUa(headers), UrlUtil.uri(this.url = url), this.format = format, this.drm = drm, checkSub(this.subs = subs), decode));
+        this.headers = checkUa(headers);
+        this.url = url;
+        this.format = format;
+        this.drm = drm;
+        this.subs = checkSub(subs);
+        this.danmakus = danmakus;
+
+        if (Setting.isMpv() && mpvPlayer != null) {
+            mpvPlayer.setMediaItem(this.headers, url, this.subs);
+        } else if (exoPlayer != null) {
+            exoPlayer.setMediaItem(ExoUtil.getMediaItem(this.headers, UrlUtil.uri(url), this.format, this.drm, this.subs, decode));
+        }
+
         Logger.t(TAG).d("headers=%s\nurl=%s\nformat=%s\ndrm=%s\nsubs=%s\ndanmakus=%s\ntimeout=%s", this.headers, url, format, drm, this.subs, danmakus, timeout);
-        if (danPlayer != null) setDanmaku(this.danmakus = danmakus);
+        if (danPlayer != null) setDanmaku(this.danmakus);
         App.post(runnable, timeout);
         PlayerEvent.prepare(tag);
         session.setActive(true);

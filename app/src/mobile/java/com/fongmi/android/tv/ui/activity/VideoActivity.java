@@ -383,6 +383,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         mPlayers.setTag(tag = UUID.randomUUID().toString());
         if (isPort() && ResUtil.isLand(this)) enterFullscreen();
         mBinding.control.action.decode.setText(mPlayers.getDecodeText());
+        mBinding.control.action.player.setText(Setting.isMpv() ? "MPV" : "EXO");
         mBinding.control.action.danmaku.setVisibility(Setting.isDanmakuLoad() ? View.VISIBLE : View.GONE);
         mBinding.control.action.reset.setText(ResUtil.getStringArray(R.array.select_reset)[Setting.getReset()]);
         mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mPiP.update(this, view));
@@ -408,6 +409,10 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
 
     private void setDecode() {
         mBinding.control.action.decode.setText(mPlayers.getDecodeText());
+    }
+
+    private void setPlayerText() {
+        mBinding.control.action.player.setText(Setting.isMpv() ? "MPV" : "EXO");
     }
 
     private void setScale(int scale) {
@@ -864,8 +869,10 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
     }
 
     private void onChoose() {
-        mPlayers.choose(this, mBinding.control.title.getText());
-        setRedirect(true);
+        long position = mPlayers.getPosition();
+        mPlayers.togglePlayer();
+        setPlayerText();
+        mPlayers.seekTo(position);
     }
 
     private boolean onTextLong() {

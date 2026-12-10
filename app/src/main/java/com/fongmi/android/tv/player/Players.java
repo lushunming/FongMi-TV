@@ -431,6 +431,11 @@ public class Players implements Player.Listener, ParseCallback {
         if (exoView != null) init(exoView, mpvView);
     }
 
+    public void togglePlayer() {
+        Setting.putPlayer(Setting.isMpv() ? Setting.PLAYER_EXO : Setting.PLAYER_MPV);
+        if (exoView != null) init(exoView, mpvView);
+    }
+
     public String getPositionTime(long time) {
         time = getPosition() + time;
         if (time > getDuration()) time = getDuration();

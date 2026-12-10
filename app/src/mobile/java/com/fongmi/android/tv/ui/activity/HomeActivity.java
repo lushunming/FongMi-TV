@@ -214,11 +214,16 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     @Override
     protected void onBackInvoked() {
+        int position = mManager.getCurrentPosition();
+        if (position < 0) {
+            mManager.setCurrentPosition(0);
+            position = 0;
+        }
         if (!mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
             setNavigation();
-        } else if (mManager.isVisible(2)) {
+        } else if (position == 2) {
             change(1);
-        } else if (mManager.isVisible(1)) {
+        } else if (position == 1) {
             mBinding.navigation.setSelectedItemId(R.id.vod);
         } else if (mManager.canBack(0)) {
             if (PlaybackService.isRunning()) moveTaskToBack(true);

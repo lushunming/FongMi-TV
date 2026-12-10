@@ -14,6 +14,7 @@ public abstract class FragmentStateManager {
 
     private final FragmentManager fm;
     private final ViewGroup container;
+    private int currentPosition = -1;
 
     public FragmentStateManager(ViewGroup container, FragmentManager fm) {
         this.container = container;
@@ -31,6 +32,7 @@ public abstract class FragmentStateManager {
         Fragment current = fm.getPrimaryNavigationFragment();
         if (current != null && current != fragment) ft.hide(current);
         ft.show(fragment).setPrimaryNavigationFragment(fragment).setReorderingAllowed(true).commitNowAllowingStateLoss();
+        currentPosition = position;
         return true;
     }
 
@@ -40,6 +42,14 @@ public abstract class FragmentStateManager {
 
     public BaseFragment getFragment(int position) {
         return (BaseFragment) fm.findFragmentByTag(getTag(position));
+    }
+
+    public int getCurrentPosition() {
+        return currentPosition;
+    }
+
+    public void setCurrentPosition(int position) {
+        this.currentPosition = position;
     }
 
     public boolean isVisible(int position) {

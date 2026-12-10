@@ -47,6 +47,8 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
     private boolean surfaceReady;
     private int retry;
     private OnPreparedListener onPreparedListener;
+    private boolean playbackRestarted;
+    private long pendingSeek = -1;
 
     public MpvPlayer() {
         speed = 1.0f;
@@ -199,6 +201,11 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
 
     public void seekTo(long time) {
         if (idle) return;
+        if (!playbackRestarted) {
+            pendingSeek = time;
+            return;
+        }
+        pendingSeek = -1;
         MPVLib.command(new String[]{"seek", String.valueOf(time / 1000.0), "absolute"});
     }
 
@@ -269,6 +276,7 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
         switch (eventId) {
             case "start-file":
                 buffering = true;
+                playbackRestarted = false;
                 PlayerEvent.state(tag, 2); // BUFFERING
                 break;
             case "file-loaded":
@@ -284,18 +292,27 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
             case "playback-restart":
                 buffering = false;
                 playing = true;
+                playbackRestarted = true;
                 PlayerEvent.state(tag, 3); // READY
                 PlayerEvent.playing(tag);
                 if (onPreparedListener != null) onPreparedListener.onPrepared();
+                if (pendingSeek >= 0) {
+                    long seekTime = pendingSeek;
+                    pendingSeek = -1;
+                    MPVLib.command(new String[]{"seek", String.valueOf(seekTime / 1000.0), "absolute"});
+                }
                 break;
             case "end-file":
                 ended = true;
                 playing = false;
+                playbackRestarted = false;
                 PlayerEvent.ended(tag);
                 PlayerEvent.state(tag, 4); // ENDED
                 break;
             case "idle":
                 idle = true;
+                playbackRestarted = false;
+                pendingSeek = -1;
                 PlayerEvent.state(tag, 1); // IDLE
                 break;
             case "seek":

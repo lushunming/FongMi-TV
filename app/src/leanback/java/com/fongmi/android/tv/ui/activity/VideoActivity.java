@@ -372,12 +372,17 @@ public class VideoActivity extends BaseActivity implements CustomKeyDownVod.List
         mPlayers.setDanmakuView(mBinding.danmaku);
         mPlayers.setTag(tag = UUID.randomUUID().toString());
         mBinding.control.decode.setText(mPlayers.getDecodeText());
+        mBinding.control.player.setText(Setting.isMpv() ? "MPV" : "EXO");
         mBinding.control.danmaku.setVisibility(Setting.isDanmakuLoad() ? View.VISIBLE : View.GONE);
         mBinding.control.reset.setText(ResUtil.getStringArray(R.array.select_reset)[Setting.getReset()]);
     }
 
     private void setDecode() {
         mBinding.control.decode.setText(mPlayers.getDecodeText());
+    }
+
+    private void setPlayerText() {
+        mBinding.control.player.setText(Setting.isMpv() ? "MPV" : "EXO");
     }
 
     private void setScale(int scale) {
@@ -831,8 +836,10 @@ public class VideoActivity extends BaseActivity implements CustomKeyDownVod.List
     }
 
     private void onChoose() {
-        mPlayers.choose(this, mBinding.widget.title.getText());
-        setRedirect(true);
+        long position = mPlayers.getPosition();
+        mPlayers.togglePlayer();
+        setPlayerText();
+        mPlayers.seekTo(position);
     }
 
     private void onDecode() {

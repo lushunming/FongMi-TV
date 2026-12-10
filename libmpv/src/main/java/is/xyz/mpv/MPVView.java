@@ -38,6 +38,9 @@ public class MPVView extends SurfaceView implements SurfaceHolder.Callback {
 
     public void setSurfaceCallback(SurfaceCallback callback) {
         this.surfaceCallback = callback;
+        if (callback != null && holder != null && holder.getSurface() != null && holder.getSurface().isValid()) {
+            callback.onSurfaceReady(true);
+        }
     }
 
     @Override

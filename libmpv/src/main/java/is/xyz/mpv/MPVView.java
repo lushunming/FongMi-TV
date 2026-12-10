@@ -9,7 +9,12 @@ import androidx.annotation.NonNull;
 
 public class MPVView extends SurfaceView implements SurfaceHolder.Callback {
 
+    public interface SurfaceCallback {
+        void onSurfaceReady(boolean ready);
+    }
+
     private SurfaceHolder holder;
+    private SurfaceCallback surfaceCallback;
 
     public MPVView(Context context) {
         super(context);
@@ -31,9 +36,14 @@ public class MPVView extends SurfaceView implements SurfaceHolder.Callback {
         holder.addCallback(this);
     }
 
+    public void setSurfaceCallback(SurfaceCallback callback) {
+        this.surfaceCallback = callback;
+    }
+
     @Override
     public void surfaceCreated(@NonNull SurfaceHolder holder) {
         MPVLib.attachSurface(holder.getSurface());
+        if (surfaceCallback != null) surfaceCallback.onSurfaceReady(true);
     }
 
     @Override
@@ -42,6 +52,7 @@ public class MPVView extends SurfaceView implements SurfaceHolder.Callback {
 
     @Override
     public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
+        if (surfaceCallback != null) surfaceCallback.onSurfaceReady(false);
         MPVLib.detachSurface();
     }
 }

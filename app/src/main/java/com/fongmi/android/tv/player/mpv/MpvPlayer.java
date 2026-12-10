@@ -42,11 +42,35 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
     private boolean hasAudio;
     private boolean hasSub;
 
+    private String pendingUrl;
+    private List<Sub> pendingSubs;
+    private boolean surfaceReady;
     private int retry;
+    private OnPreparedListener onPreparedListener;
 
     public MpvPlayer() {
         speed = 1.0f;
         idle = true;
+    }
+
+    public void setSurfaceReady(boolean ready) {
+        if (!ready && !idle) {
+            stop();
+        }
+        this.surfaceReady = ready;
+        if (ready && pendingUrl != null) {
+            doLoadFile(pendingUrl, pendingSubs);
+            pendingUrl = null;
+            pendingSubs = null;
+        }
+    }
+
+    public interface OnPreparedListener {
+        void onPrepared();
+    }
+
+    public void setOnPreparedListener(OnPreparedListener listener) {
+        this.onPreparedListener = listener;
     }
 
     public void setTag(String tag) {
@@ -64,7 +88,7 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
     }
 
     private void setDefaultOptions() {
-        MPVLib.setOptionString("hwdec", Setting.isVideoPrefer() ? "no" : "auto");
+        MPVLib.setOptionString("hwdec", "no"); // Force software decoding for testing
         MPVLib.setOptionString("vo", "gpu");
         MPVLib.setOptionString("gpu-context", "android");
         MPVLib.setOptionString("ao", "audiotrack");
@@ -102,16 +126,30 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
         this.ended = false;
         this.prepared = false;
         this.idle = false;
+        this.retry = 0;
 
         if (headers != null && !headers.isEmpty()) {
             StringBuilder sb = new StringBuilder();
             for (Map.Entry<String, String> entry : headers.entrySet()) {
-                if (sb.length() > 0) sb.append("\r\n");
+                if (sb.length() > 0) sb.append(",");
                 sb.append(entry.getKey()).append(": ").append(entry.getValue());
             }
-            MPVLib.setOptionString("http-header-fields", sb.toString());
+            Logger.t(TAG).d("Loading headers: %s", sb.toString());
+            MPVLib.setPropertyString("http-header-fields", sb.toString());
+        } else {
+            MPVLib.setPropertyString("http-header-fields", "");
         }
 
+        if (surfaceReady) {
+            doLoadFile(url, subs);
+        } else {
+            Logger.t(TAG).d("Surface not ready, deferring loadfile");
+            this.pendingUrl = url;
+            this.pendingSubs = subs;
+        }
+    }
+
+    private void doLoadFile(String url, List<Sub> subs) {
         List<String> cmd = new ArrayList<>();
         cmd.add("loadfile");
         cmd.add(url);
@@ -230,11 +268,14 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
         Logger.t(TAG).d("Event: %s", eventId);
         switch (eventId) {
             case "start-file":
+                buffering = true;
+                PlayerEvent.state(tag, 2); // BUFFERING
                 break;
             case "file-loaded":
                 prepared = true;
-                buffering = false;
+                buffering = true;
                 PlayerEvent.track(tag);
+                PlayerEvent.state(tag, 2); // BUFFERING
                 App.post(() -> {
                     MPVLib.setPropertyDouble("speed", speed);
                     MPVLib.setPropertyBoolean("pause", false);
@@ -242,14 +283,20 @@ public class MpvPlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
                 break;
             case "playback-restart":
                 buffering = false;
+                playing = true;
+                PlayerEvent.state(tag, 3); // READY
+                PlayerEvent.playing(tag);
+                if (onPreparedListener != null) onPreparedListener.onPrepared();
                 break;
             case "end-file":
                 ended = true;
                 playing = false;
                 PlayerEvent.ended(tag);
+                PlayerEvent.state(tag, 4); // ENDED
                 break;
             case "idle":
                 idle = true;
+                PlayerEvent.state(tag, 1); // IDLE
                 break;
             case "seek":
                 buffering = true;

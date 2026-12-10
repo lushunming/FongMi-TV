@@ -175,6 +175,8 @@ public class Players implements Player.Listener, ParseCallback {
             mpvPlayer = new MpvPlayer();
             mpvPlayer.setTag(tag);
             mpvPlayer.init(mpvView.getContext());
+            mpvPlayer.setOnPreparedListener(() -> removeTimeoutCheck());
+            mpvView.setSurfaceCallback(ready -> mpvPlayer.setSurfaceReady(ready));
             mpvView.setVisibility(View.VISIBLE);
         }
         if (exoView != null) {
